@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+
+    <link rel="icon" type="image/png" href="favicon.png">
+    <meta charset="UTF-8">
+    <title>.</title>
+    <link rel="stylesheet" href="https://unpkg.com/xp.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    
+    <style>
+        :root { --tamanho-quadrado: 150px; --espaco-letra: -20px; }
+        
+        body { 
+            margin: 0; background-color: #008080; font-family: Tahoma; 
+            display: flex; justify-content: center; align-items: flex-start; 
+            min-height: 100vh; padding-top: 20px; 
+        }
+        
+        #container-canvas { 
+            background: white; padding: 20px; border: 2px inset #fff; 
+            margin-top: 10px; margin-bottom: 15px; 
+            min-height: 150px; display: flex; align-items: center; justify-content: center;
+        }
+
+        #area-letras { 
+            display: flex; 
+            flex-wrap: wrap; 
+            gap: 0; 
+            align-items: center; 
+            justify-content: center;
+        }
+        
+        .letra-wrapper { 
+            width: var(--tamanho-quadrado); 
+            height: var(--tamanho-quadrado); 
+            display: flex; 
+            align-items: center; 
+            justify-content: center;
+            flex-shrink: 0;
+            transition: transform 0.2s ease;
+            margin-left: var(--espaco-letra);
+            margin-right: var(--espaco-letra);
+            /* REMOVIDO o overflow: hidden para não cortar as letras */
+        }
+        
+        /* O contain garante que a imagem inteira apareça sem cortes */
+        .letra-img { 
+            max-width: 95%; 
+            max-height: 95%; 
+            object-fit: contain; 
+            display: block;
+        } 
+        
+        .espaco { width: 40px; }
+        
+        .controles { margin-top: 10px; }
+        .linha { display: flex; align-items: center; margin-bottom: 8px; gap: 10px; }
+        .acoes { display: flex; gap: 10px; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="window" style="width: 750px;">
+    <div class="title-bar"><div class="title-bar-text">gerador_letras_recortadas.exe</div></div>
+    <div class="window-body">
+        <div style="display: flex; gap: 5px;"><input type="text" id="textoInput" style="flex: 1;"><button id="btnGerar">GERAR</button></div>
+        
+        <div class="controles">
+            <div class="linha"><label>Tamanho:</label><input type="range" id="rangeTamanho" min="50" max="300" value="150"></div>
+            <div class="linha"><label>Espaçamento:</label><input type="range" id="rangeEspaco" min="-100" max="50" value="-20"></div>
+        </div>
+
+        <div id="container-canvas">
+            <div id="area-letras"></div>
+        </div>
+
+        <div class="acoes">
+            <button id="btnStopMotion">🎲</button>
+            <button id="btnBaixarImg">Baixar PNG</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    async function carregarLetra(char) {
+        let pasta = char;
+        let num = 1;
+        let validos = [];
+        
+        while (num < 100) {
+            let url = `letras/${pasta}/${char.toUpperCase()} (${num}).png`;
+            try {
+                await new Promise((resolve, reject) => {
+                    const img = new Image();
+                    img.onload = resolve; 
+                    img.onerror = reject; 
+                    img.src = url;
+                });
+                validos.push(url);
+                num++;
+            } catch (e) {
+                break;
+            }
+        }
+        
+        return validos.length > 0 ? validos[Math.floor(Math.random() * validos.length)] : null;
+    }
+
+    document.getElementById('btnGerar').addEventListener('click', async () => {
+        const area = document.getElementById('area-letras');
+        area.innerHTML = '';
+        const texto = document.getElementById('textoInput').value.toLowerCase();
+        
+        for (let char of texto) {
+            if (char === ' ') {
+                area.appendChild(Object.assign(document.createElement('div'), {className: 'espaco'}));
+            } else {
+                const src = await carregarLetra(char);
+                if (src) {
+                    const wrapper = document.createElement('div');
+                    wrapper.className = 'letra-wrapper';
+                    const img = document.createElement('img');
+                    img.src = src;
+                    img.className = 'letra-img';
+                    wrapper.appendChild(img);
+                    area.appendChild(wrapper);
+                }
+            }
+        }
+    });
+
+    document.getElementById('btnStopMotion').addEventListener('click', () => {
+        document.querySelectorAll('.letra-wrapper').forEach(w => {
+            const rot = (Math.random()-0.5)*10;
+            const x = (Math.random()-0.5)*10;
+            const y = (Math.random()-0.5)*10;
+            w.style.transform = `translate(${x}px, ${y}px) rotate(${rot}deg)`;
+        });
+    });
+
+    document.getElementById('btnBaixarImg').addEventListener('click', () => {
+        html2canvas(document.getElementById('area-letras'), { backgroundColor: null }).then(c => {
+            const l = document.createElement('a');
+            l.download = 'colagem_padronizada.png';
+            l.href = c.toDataURL("image/png");
+            l.click();
+        });
+    });
+
+    document.getElementById('rangeTamanho').addEventListener('input', e => document.documentElement.style.setProperty('--tamanho-quadrado', e.target.value + 'px'));
+    document.getElementById('rangeEspaco').addEventListener('input', e => document.documentElement.style.setProperty('--espaco-letra', e.target.value + 'px'));
+</script>
+</body>
+</html>
